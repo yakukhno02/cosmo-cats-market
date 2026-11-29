@@ -25,5 +25,8 @@ public abstract class AbstractIt {
         registry.add("spring.datasource.url", POSTGRES_CONTAINER::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES_CONTAINER::getUsername);
         registry.add("spring.datasource.password", POSTGRES_CONTAINER::getPassword);
+        registry.add("JWK_SET_URI", () -> "http://localhost:8083/.well-known/jwks.json");
+        registry.add("GITHUB_CLIENT_ID", () -> "test-client-id");
+        registry.add("GITHUB_CLIENT_SECRET", () -> "test-client-secret");
     }
 }
