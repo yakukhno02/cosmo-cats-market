@@ -1,0 +1,8 @@
+# Profile: no-auth
+# Used for local development and testing without authentication
+spring:
+  application:
+    name: cosmo-cats-market
+logging:
+  level:
+    com.cosmocats.market.config.noauth: INFO
