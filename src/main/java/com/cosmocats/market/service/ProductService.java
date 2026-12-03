@@ -6,26 +6,29 @@ import com.cosmocats.market.exception.ProductNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class ProductService {
 
-    private final List<Product> products = new ArrayList<>();
-    private Long nextId = 3L;
+    private final Map<Long, Product> products = new ConcurrentHashMap<>();
+    private final AtomicLong nextId = new AtomicLong(0);
 
     public ProductService() {
-        products.add(new Product(
-                1L,
+        createProduct(new Product(
+                null,
                 "Galaxy Milk",
                 "Cosmic milk for cats",
                 new BigDecimal("15.99"),
                 new Category(1L, "Food", "Cosmic food")
         ));
 
-        products.add(new Product(
-                2L,
+        createProduct(new Product(
+                null,
                 "Star Yarn",
                 "Anti-gravity yarn for cosmic cats",
                 new BigDecimal("24.99"),
@@ -34,45 +37,60 @@ public class ProductService {
     }
 
     public List<Product> getAllProducts() {
-        return products;
+        return products.values().stream()
+                .sorted(Comparator.comparing(Product::getId))
+                .toList();
     }
 
     public Product getProductById(Long id) {
-        return products.stream()
-                .filter(product -> product.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new ProductNotFoundException(id));
-    }
-
-    public Product createProduct(Product product) {
-        product.setId(nextId++);
-        products.add(product);
-
+        Product product = products.get(id);
+        if (product == null) {
+            throw new ProductNotFoundException(id);
+        }
         return product;
     }
 
+    public Product createProduct(Product product) {
+        long id = nextId.incrementAndGet();
+        Product createdProduct = new Product(
+                id,
+                product.getName(),
+                product.getDescription(),
+                product.getPrice(),
+                product.getCategory()
+        );
+        products.put(id, createdProduct);
+        return createdProduct;
+    }
+
     public Product updateProduct(Long id, Product updatedProduct) {
-        Product existingProduct = getProductById(id);
+        Product replacement = new Product(
+                id,
+                updatedProduct.getName(),
+                updatedProduct.getDescription(),
+                updatedProduct.getPrice(),
+                updatedProduct.getCategory()
+        );
 
-        existingProduct.setName(updatedProduct.getName());
-        existingProduct.setDescription(updatedProduct.getDescription());
-        existingProduct.setPrice(updatedProduct.getPrice());
-        existingProduct.setCategory(updatedProduct.getCategory());
-
-        return existingProduct;
+        Product updated = products.computeIfPresent(id, (key, existing) -> replacement);
+        if (updated == null) {
+            throw new ProductNotFoundException(id);
+        }
+        return updated;
     }
 
     public List<Product> getProductsPage(int page, int size) {
+        List<Product> sortedProducts = getAllProducts();
         long offset = (long) page * size;
 
-        if (offset >= products.size()) {
+        if (offset >= sortedProducts.size()) {
             return List.of();
         }
 
         int fromIndex = (int) offset;
-        int toIndex = Math.min(fromIndex + size, products.size());
+        int toIndex = Math.min(fromIndex + size, sortedProducts.size());
 
-        return products.subList(fromIndex, toIndex);
+        return sortedProducts.subList(fromIndex, toIndex);
     }
 
     public long getTotalProductsCount() {
@@ -80,7 +98,8 @@ public class ProductService {
     }
 
     public void deleteProduct(Long id) {
-        Product product = getProductById(id);
-        products.remove(product);
+        if (products.remove(id) == null) {
+            throw new ProductNotFoundException(id);
+        }
     }
 }
