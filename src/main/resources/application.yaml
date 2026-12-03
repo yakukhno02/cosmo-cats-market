@@ -45,3 +45,9 @@ spring:
 springdoc:
   swagger-ui:
     url: /api-specs/product-api-spec.yml
+
+application:
+  feature:
+    toggles:
+      cosmo-cats: true
+      kitty-products: false
