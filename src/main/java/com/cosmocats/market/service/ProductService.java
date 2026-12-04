@@ -8,11 +8,10 @@ import com.cosmocats.market.repository.ProductRepository;
 import com.cosmocats.market.repository.entity.CategoryEntity;
 import com.cosmocats.market.repository.entity.ProductEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -22,10 +21,9 @@ public class ProductService {
     private final CategoryRepository categoryRepository;
 
     @Transactional(readOnly = true)
-    public List<Product> getAllProducts() {
-        return productRepository.findAll().stream()
-                .map(this::toDomain)
-                .toList();
+    public Page<Product> getAllProducts(Pageable pageable) {
+        return productRepository.findAll(pageable)
+                .map(this::toDomain);
     }
 
     @Transactional(readOnly = true)
@@ -64,18 +62,6 @@ public class ProductService {
 
         ProductEntity saved = productRepository.save(existingEntity);
         return toDomain(saved);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Product> getProductsPage(int page, int size) {
-        return productRepository.findAll(PageRequest.of(page, size)).getContent().stream()
-                .map(this::toDomain)
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public long getTotalProductsCount() {
-        return productRepository.count();
     }
 
     @Transactional

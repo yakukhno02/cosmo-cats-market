@@ -14,8 +14,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -41,25 +43,27 @@ class ProductServiceTest {
     private ProductService productService;
 
     @Nested
-    @DisplayName("getAllProducts()")
+    @DisplayName("getAllProducts(Pageable)")
     class GetAllProducts {
 
         @Test
-        @DisplayName("should return all products mapped from repository")
+        @DisplayName("should return paged products mapped from repository")
         void shouldReturnAllProducts() {
             CategoryEntity catEntity = CategoryEntity.builder().id(1L).name("Food").description("Food desc").build();
             ProductEntity entity1 = ProductEntity.builder().id(1L).name("Galaxy Milk").price(new BigDecimal("15.99")).category(catEntity).build();
             ProductEntity entity2 = ProductEntity.builder().id(2L).name("Star Yarn").price(new BigDecimal("24.99")).category(null).build();
+            Pageable pageable = PageRequest.of(0, 10);
 
-            when(productRepository.findAll()).thenReturn(List.of(entity1, entity2));
+            when(productRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(entity1, entity2), pageable, 2));
 
-            List<Product> products = productService.getAllProducts();
+            Page<Product> products = productService.getAllProducts(pageable);
 
-            assertThat(products).hasSize(2);
-            assertThat(products.get(0).getName()).isEqualTo("Galaxy Milk");
-            assertThat(products.get(0).getCategory().getName()).isEqualTo("Food");
-            assertThat(products.get(1).getName()).isEqualTo("Star Yarn");
-            assertThat(products.get(1).getCategory()).isNull();
+            assertThat(products.getContent()).hasSize(2);
+            assertThat(products.getTotalElements()).isEqualTo(2);
+            assertThat(products.getContent().get(0).getName()).isEqualTo("Galaxy Milk");
+            assertThat(products.getContent().get(0).getCategory().getName()).isEqualTo("Food");
+            assertThat(products.getContent().get(1).getName()).isEqualTo("Star Yarn");
+            assertThat(products.getContent().get(1).getCategory()).isNull();
         }
     }
 
@@ -212,36 +216,6 @@ class ProductServiceTest {
             assertThatThrownBy(() -> productService.updateProduct(888L, updatedInfo))
                     .isInstanceOf(ProductNotFoundException.class)
                     .hasMessage("Product with id 888 was not found");
-        }
-    }
-
-    @Nested
-    @DisplayName("getProductsPage(int page, int size)")
-    class GetProductsPage {
-
-        @Test
-        @DisplayName("should return requested page from repository")
-        void shouldReturnRequestedPage() {
-            ProductEntity entity = ProductEntity.builder().id(1L).name("Galaxy Milk").price(new BigDecimal("15.99")).build();
-            when(productRepository.findAll(PageRequest.of(0, 10))).thenReturn(new PageImpl<>(List.of(entity)));
-
-            List<Product> page = productService.getProductsPage(0, 10);
-
-            assertThat(page).hasSize(1);
-            assertThat(page.get(0).getName()).isEqualTo("Galaxy Milk");
-        }
-    }
-
-    @Nested
-    @DisplayName("getTotalProductsCount()")
-    class GetTotalProductsCount {
-
-        @Test
-        @DisplayName("should return accurate count of stored products from repository")
-        void shouldReturnCorrectTotalCount() {
-            when(productRepository.count()).thenReturn(42L);
-
-            assertThat(productService.getTotalProductsCount()).isEqualTo(42L);
         }
     }
 
