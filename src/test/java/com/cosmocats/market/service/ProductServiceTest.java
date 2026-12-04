@@ -29,13 +29,29 @@ class ProductServiceTest {
     class GetAllProducts {
 
         @Test
-        @DisplayName("should return all initial products")
+        @DisplayName("should return initial seed products")
         void shouldReturnAllInitialProducts() {
             List<Product> products = productService.getAllProducts();
 
             assertThat(products).hasSize(2);
             assertThat(products).extracting(Product::getName)
                     .containsExactly("Galaxy Milk", "Star Yarn");
+        }
+
+        @Test
+        @DisplayName("should include newly created product in returned list")
+        void shouldIncludeCreatedProduct() {
+            Product created = productService.createProduct(new Product(
+                    null,
+                    "Nebula Collar",
+                    "Glowing collar",
+                    new BigDecimal("14.50"),
+                    new Category(3L, "Accessories", "Space gear")
+            ));
+
+            List<Product> products = productService.getAllProducts();
+
+            assertThat(products).contains(created);
         }
     }
 
@@ -46,13 +62,21 @@ class ProductServiceTest {
         @Test
         @DisplayName("should return product when found by existing ID")
         void shouldReturnProductWhenIdExists() {
-            Product product = productService.getProductById(1L);
+            Product created = productService.createProduct(new Product(
+                    null,
+                    "Comet Treats",
+                    "Crunchy treats",
+                    new BigDecimal("11.25"),
+                    new Category(3L, "Food", "Cosmic food")
+            ));
 
-            assertThat(product).isNotNull();
-            assertThat(product.getId()).isEqualTo(1L);
-            assertThat(product.getName()).isEqualTo("Galaxy Milk");
-            assertThat(product.getPrice()).isEqualByComparingTo(new BigDecimal("15.99"));
-            assertThat(product.getCategory().getName()).isEqualTo("Food");
+            Product found = productService.getProductById(created.getId());
+
+            assertThat(found).isNotNull();
+            assertThat(found.getId()).isEqualTo(created.getId());
+            assertThat(found.getName()).isEqualTo("Comet Treats");
+            assertThat(found.getPrice()).isEqualByComparingTo(new BigDecimal("11.25"));
+            assertThat(found.getCategory().getName()).isEqualTo("Food");
         }
 
         @Test
@@ -69,8 +93,9 @@ class ProductServiceTest {
     class CreateProduct {
 
         @Test
-        @DisplayName("should assign nextId and store new product")
-        void shouldAssignNextIdAndStoreProduct() {
+        @DisplayName("should assign generated ID and store new product")
+        void shouldAssignIdAndStoreProduct() {
+            long initialCount = productService.getTotalProductsCount();
             Product newProduct = new Product(
                     null,
                     "Comet Laser",
@@ -81,9 +106,9 @@ class ProductServiceTest {
 
             Product created = productService.createProduct(newProduct);
 
-            assertThat(created.getId()).isEqualTo(3L);
-            assertThat(productService.getTotalProductsCount()).isEqualTo(3L);
-            assertThat(productService.getProductById(3L)).isEqualTo(created);
+            assertThat(created.getId()).isNotNull().isPositive();
+            assertThat(productService.getTotalProductsCount()).isEqualTo(initialCount + 1);
+            assertThat(productService.getProductById(created.getId())).isEqualTo(created);
         }
 
         @Test
@@ -92,8 +117,7 @@ class ProductServiceTest {
             Product p1 = productService.createProduct(new Product(null, "Item 1", "Desc", BigDecimal.ONE, null));
             Product p2 = productService.createProduct(new Product(null, "Item 2", "Desc", BigDecimal.TEN, null));
 
-            assertThat(p1.getId()).isEqualTo(3L);
-            assertThat(p2.getId()).isEqualTo(4L);
+            assertThat(p2.getId()).isEqualTo(p1.getId() + 1);
         }
     }
 
@@ -104,25 +128,33 @@ class ProductServiceTest {
         @Test
         @DisplayName("should update all fields of existing product")
         void shouldUpdateExistingProduct() {
+            Product existing = productService.createProduct(new Product(
+                    null,
+                    "Original Comet Toy",
+                    "Old description",
+                    new BigDecimal("10.00"),
+                    new Category(3L, "Toys", "Space toys")
+            ));
+
             Category newCategory = new Category(4L, "Accessories", "Cosmic items");
             Product updatedInfo = new Product(
                     null,
-                    "Super Galaxy Milk",
+                    "Super Galaxy Toy",
                     "New description",
                     new BigDecimal("19.99"),
                     newCategory
             );
 
-            Product result = productService.updateProduct(1L, updatedInfo);
+            Product result = productService.updateProduct(existing.getId(), updatedInfo);
 
-            assertThat(result.getId()).isEqualTo(1L);
-            assertThat(result.getName()).isEqualTo("Super Galaxy Milk");
+            assertThat(result.getId()).isEqualTo(existing.getId());
+            assertThat(result.getName()).isEqualTo("Super Galaxy Toy");
             assertThat(result.getDescription()).isEqualTo("New description");
             assertThat(result.getPrice()).isEqualByComparingTo(new BigDecimal("19.99"));
             assertThat(result.getCategory()).isEqualTo(newCategory);
 
-            Product inService = productService.getProductById(1L);
-            assertThat(inService.getName()).isEqualTo("Super Galaxy Milk");
+            Product inService = productService.getProductById(existing.getId());
+            assertThat(inService.getName()).isEqualTo("Super Galaxy Toy");
         }
 
         @Test
@@ -149,25 +181,33 @@ class ProductServiceTest {
         @Test
         @DisplayName("should return first page with requested size")
         void shouldReturnFirstPage() {
+            productService.createProduct(new Product(null, "Page Item 1", "Desc", BigDecimal.ONE, null));
+            productService.createProduct(new Product(null, "Page Item 2", "Desc", BigDecimal.TEN, null));
+            List<Product> allProducts = productService.getAllProducts();
+
             List<Product> page = productService.getProductsPage(0, 1);
 
-            assertThat(page).hasSize(1);
-            assertThat(page.get(0).getId()).isEqualTo(1L);
+            assertThat(page).containsExactly(allProducts.getFirst());
         }
 
         @Test
         @DisplayName("should return second page with correct item")
         void shouldReturnSecondPage() {
+            productService.createProduct(new Product(null, "Page Item 1", "Desc", BigDecimal.ONE, null));
+            productService.createProduct(new Product(null, "Page Item 2", "Desc", BigDecimal.TEN, null));
+            List<Product> allProducts = productService.getAllProducts();
+
             List<Product> page = productService.getProductsPage(1, 1);
 
-            assertThat(page).hasSize(1);
-            assertThat(page.get(0).getId()).isEqualTo(2L);
+            assertThat(page).containsExactly(allProducts.get(1));
         }
 
         @Test
         @DisplayName("should return empty list when offset exceeds products count")
         void shouldReturnEmptyListWhenOffsetExceedsSize() {
-            List<Product> page = productService.getProductsPage(5, 10);
+            int total = (int) productService.getTotalProductsCount();
+
+            List<Product> page = productService.getProductsPage(total + 5, 10);
 
             assertThat(page).isEmpty();
         }
@@ -175,9 +215,12 @@ class ProductServiceTest {
         @Test
         @DisplayName("should return partial page when size exceeds remaining elements")
         void shouldReturnPartialPageWhenSizeExceedsRemaining() {
-            List<Product> page = productService.getProductsPage(0, 10);
+            productService.createProduct(new Product(null, "Extra Item", "Desc", BigDecimal.ONE, null));
+            int total = (int) productService.getTotalProductsCount();
 
-            assertThat(page).hasSize(2);
+            List<Product> page = productService.getProductsPage(0, total + 10);
+
+            assertThat(page).hasSize(total);
         }
     }
 
@@ -188,10 +231,10 @@ class ProductServiceTest {
         @Test
         @DisplayName("should return accurate count of stored products")
         void shouldReturnCorrectTotalCount() {
-            assertThat(productService.getTotalProductsCount()).isEqualTo(2L);
+            long initialCount = productService.getTotalProductsCount();
 
             productService.createProduct(new Product(null, "Comet Paws", "Desc", BigDecimal.ONE, null));
-            assertThat(productService.getTotalProductsCount()).isEqualTo(3L);
+            assertThat(productService.getTotalProductsCount()).isEqualTo(initialCount + 1);
         }
     }
 
@@ -200,12 +243,21 @@ class ProductServiceTest {
     class DeleteProduct {
 
         @Test
-        @DisplayName("should remove existing product from list")
+        @DisplayName("should remove existing product from store")
         void shouldDeleteExistingProduct() {
-            productService.deleteProduct(1L);
+            Product created = productService.createProduct(new Product(
+                    null,
+                    "Disposable Toy",
+                    "Desc",
+                    BigDecimal.ONE,
+                    null
+            ));
+            long countBeforeDelete = productService.getTotalProductsCount();
 
-            assertThat(productService.getTotalProductsCount()).isEqualTo(1L);
-            assertThatThrownBy(() -> productService.getProductById(1L))
+            productService.deleteProduct(created.getId());
+
+            assertThat(productService.getTotalProductsCount()).isEqualTo(countBeforeDelete - 1);
+            assertThatThrownBy(() -> productService.getProductById(created.getId()))
                     .isInstanceOf(ProductNotFoundException.class);
         }
 

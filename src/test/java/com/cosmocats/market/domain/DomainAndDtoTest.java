@@ -9,53 +9,87 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("Domain and DTO Unit Tests")
 class DomainAndDtoTest {
 
     @Test
-    @DisplayName("should test Cart model creation and getters/setters")
+    @DisplayName("should test Cart model creation, domain methods, and getters/setters")
     void testCart() {
         Cart defaultCart = new Cart();
         assertThat(defaultCart.getId()).isNull();
-        assertThat(defaultCart.getProducts()).isNotNull();
+        assertThat(defaultCart.getProducts()).isNotNull().isEmpty();
+        assertThat(defaultCart.getTotalPrice()).isEqualByComparingTo(BigDecimal.ZERO);
 
-        Product product = new Product(1L, "Galaxy Milk", "Desc", BigDecimal.TEN, null);
-        List<Product> products = new ArrayList<>(List.of(product));
+        Product p1 = new Product(1L, "Galaxy Milk", "Desc", new BigDecimal("10.50"), null);
+        Product p2 = new Product(2L, "Star Yarn", "Desc", new BigDecimal("4.50"), null);
+        List<Product> products = new ArrayList<>(Arrays.asList(p1, null));
         Cart cart = new Cart(10L, products);
 
         assertThat(cart.getId()).isEqualTo(10L);
-        assertThat(cart.getProducts()).containsExactly(product);
+        assertThat(cart.getProducts()).containsExactly(p1);
+        assertThat(cart.getTotalPrice()).isEqualByComparingTo(new BigDecimal("10.50"));
+
+        assertThatThrownBy(() -> cart.getProducts().add(p2))
+                .isInstanceOf(UnsupportedOperationException.class);
+
+        cart.addProduct(p2);
+        cart.addProduct(null);
+        assertThat(cart.getProducts()).containsExactly(p1, p2);
+        assertThat(cart.getTotalPrice()).isEqualByComparingTo(new BigDecimal("15.00"));
+
+        cart.removeProduct(p1);
+        assertThat(cart.getProducts()).containsExactly(p2);
+        assertThat(cart.getTotalPrice()).isEqualByComparingTo(new BigDecimal("4.50"));
+
+        cart.clear();
+        assertThat(cart.getProducts()).isEmpty();
+        assertThat(cart.getTotalPrice()).isEqualByComparingTo(BigDecimal.ZERO);
 
         cart.setId(20L);
-        cart.setProducts(List.of());
+        cart.setProducts(null);
         assertThat(cart.getId()).isEqualTo(20L);
         assertThat(cart.getProducts()).isEmpty();
     }
 
     @Test
-    @DisplayName("should test Order model and OrderStatus enum")
+    @DisplayName("should test Order model, dynamic totalPrice, and OrderStatus enum")
     void testOrderAndOrderStatus() {
         Order defaultOrder = new Order();
         assertThat(defaultOrder.getId()).isNull();
+        assertThat(defaultOrder.getTotalPrice()).isEqualByComparingTo(BigDecimal.ZERO);
 
-        Order order = new Order(1L, List.of(), new BigDecimal("100.00"), OrderStatus.CREATED);
+        Product p1 = new Product(1L, "Galaxy Milk", "Desc", new BigDecimal("12.00"), null);
+        Product p2 = new Product(2L, "Star Yarn", "Desc", new BigDecimal("8.00"), null);
+        Product noPriceProduct = new Product();
+
+        Order order = new Order(1L, Arrays.asList(p1, null), OrderStatus.CREATED);
         assertThat(order.getId()).isEqualTo(1L);
-        assertThat(order.getProducts()).isEmpty();
-        assertThat(order.getTotalPrice()).isEqualByComparingTo(new BigDecimal("100.00"));
+        assertThat(order.getProducts()).containsExactly(p1);
+        assertThat(order.getTotalPrice()).isEqualByComparingTo(new BigDecimal("12.00"));
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CREATED);
 
+        order.addProduct(p2);
+        order.addProduct(null);
+        order.addProduct(noPriceProduct);
+        assertThat(order.getProducts()).containsExactly(p1, p2, noPriceProduct);
+        assertThat(order.getTotalPrice()).isEqualByComparingTo(new BigDecimal("20.00"));
+
+        order.removeProduct(p1);
+        assertThat(order.getTotalPrice()).isEqualByComparingTo(new BigDecimal("8.00"));
+
         order.setId(2L);
-        order.setProducts(List.of(new Product()));
-        order.setTotalPrice(BigDecimal.ONE);
+        order.setProducts(null);
         order.setStatus(OrderStatus.PAID);
 
         assertThat(order.getId()).isEqualTo(2L);
-        assertThat(order.getProducts()).hasSize(1);
-        assertThat(order.getTotalPrice()).isEqualTo(BigDecimal.ONE);
+        assertThat(order.getProducts()).isEmpty();
+        assertThat(order.getTotalPrice()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
 
         assertThat(OrderStatus.valueOf("SHIPPED")).isEqualTo(OrderStatus.SHIPPED);
