@@ -9,6 +9,8 @@ import com.cosmocats.market.service.ProductService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,9 +37,8 @@ public class ProductController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size
     ) {
-        List<ProductResponseDto> content = productService
-                .getProductsPage(page, size)
-                .stream()
+        Page<Product> productPage = productService.getAllProducts(PageRequest.of(page, size));
+        List<ProductResponseDto> content = productPage.getContent().stream()
                 .map(productMapper::toDto)
                 .toList();
 
@@ -45,7 +46,7 @@ public class ProductController {
                 content,
                 page,
                 size,
-                productService.getTotalProductsCount()
+                productPage.getTotalElements()
         );
     }
 

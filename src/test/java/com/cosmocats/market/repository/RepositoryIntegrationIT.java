@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -100,6 +102,14 @@ class RepositoryIntegrationIT extends AbstractIt {
             saved.setPrice(new BigDecimal("179.99"));
             ProductEntity updated = productRepository.save(saved);
             assertThat(updated.getPrice()).isEqualByComparingTo("179.99");
+
+            Page<ProductEntity> paged = productRepository.findAll(PageRequest.of(0, 10));
+            assertThat(paged.getContent()).hasSize(1);
+            assertThat(paged.getContent().getFirst().getCategory().getName()).isEqualTo("Navigation");
+
+            Optional<ProductEntity> foundById = productRepository.findById(saved.getId());
+            assertThat(foundById).isPresent();
+            assertThat(foundById.get().getCategory().getName()).isEqualTo("Navigation");
 
             List<ProductEntity> byCategory = productRepository.findByCategoryId(category.getId());
             assertThat(byCategory).hasSize(1);

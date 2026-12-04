@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -65,8 +67,8 @@ class ProductControllerIT {
                     new Category(1L, "Food", "Cosmic food")
             );
 
-            when(productService.getProductsPage(0, 10)).thenReturn(List.of(product));
-            when(productService.getTotalProductsCount()).thenReturn(1L);
+            when(productService.getAllProducts(PageRequest.of(0, 10)))
+                    .thenReturn(new PageImpl<>(List.of(product), PageRequest.of(0, 10), 1L));
 
             mockMvc.perform(get("/api/v1/products")
                             .param("page", "0")
@@ -84,8 +86,8 @@ class ProductControllerIT {
         @Test
         @DisplayName("should use default pagination parameters when omitted")
         void shouldUseDefaultParameters() throws Exception {
-            when(productService.getProductsPage(0, 10)).thenReturn(List.of());
-            when(productService.getTotalProductsCount()).thenReturn(0L);
+            when(productService.getAllProducts(PageRequest.of(0, 10)))
+                    .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 10), 0L));
 
             mockMvc.perform(get("/api/v1/products")
                             .accept(MediaType.APPLICATION_JSON))

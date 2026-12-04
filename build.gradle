@@ -25,15 +25,14 @@ ext {
     ]
     testcontainersVersion = '1.21.4'
     lombokVersion = '1.18.34'
-    liquibaseVersion = '4.30.0'
 }
 
 repositories {
     mavenCentral()
 }
 
-apply from: "${rootProject.projectDir}/gradle/wrapper/test.gradle"
-apply from: "${rootProject.projectDir}/gradle/wrapper/jacoco.gradle"
+apply from: "${rootProject.projectDir}/gradle/test.gradle"
+apply from: "${rootProject.projectDir}/gradle/jacoco.gradle"
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -42,7 +41,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-    implementation "org.liquibase:liquibase-core:${liquibaseVersion}"
+    implementation 'org.springframework.boot:spring-boot-starter-liquibase'
     runtimeOnly 'org.postgresql:postgresql'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.1'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
