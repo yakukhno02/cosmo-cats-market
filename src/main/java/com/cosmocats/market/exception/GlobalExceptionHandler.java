@@ -1,5 +1,6 @@
 package com.cosmocats.market.exception;
 
+import com.cosmocats.market.featuretoggle.exception.FeatureToggleNotEnabledException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -49,6 +50,24 @@ public class GlobalExceptionHandler {
         ErrorResponse error = new ErrorResponse(
                 "https://cosmo-cats.market/errors/product-not-found",
                 "Product not found",
+                404,
+                exception.getMessage(),
+                request.getRequestURI()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(error);
+    }
+
+    @ExceptionHandler(FeatureToggleNotEnabledException.class)
+    public ResponseEntity<ErrorResponse> handleFeatureToggleNotEnabledException(
+            FeatureToggleNotEnabledException exception,
+            HttpServletRequest request
+    ) {
+        ErrorResponse error = new ErrorResponse(
+                "https://cosmo-cats.market/errors/feature-not-available",
+                "Feature not available",
                 404,
                 exception.getMessage(),
                 request.getRequestURI()
