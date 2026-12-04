@@ -39,7 +39,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import(ProductMapper.class)
+@org.springframework.test.context.ActiveProfiles("no-auth")
+@Import({ProductMapper.class, com.cosmocats.market.config.noauth.NoAuthSecurityConfiguration.class})
 @DisplayName("ProductController Integration Tests (Thin IT)")
 class ProductControllerIT {
 
